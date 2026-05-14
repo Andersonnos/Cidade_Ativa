@@ -1,0 +1,983 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>CidadeAtiva</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --green: #2e7d32;
+    --green-light: #4caf50;
+    --green-bg: #e8f5e9;
+    --red: #c62828;
+    --red-bg: #ffebee;
+    --orange: #e65100;
+    --orange-bg: #fff3e0;
+    --blue: #1565c0;
+    --blue-bg: #e3f2fd;
+    --gray: #546e7a;
+    --gray-light: #eceff1;
+    --gray-bg: #f5f5f5;
+    --white: #ffffff;
+    --text: #1a1a1a;
+    --text-muted: #607d8b;
+    --border: #cfd8dc;
+    --radius: 10px;
+    --radius-sm: 6px;
+  }
+
+  /* ════════════════════════════════════════
+     DESKTOP: body cinza com phone-frame centralizado
+  ════════════════════════════════════════ */
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: #78909c;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  .app-shell {
+    width: 390px;
+    height: 844px;
+    background: #f4f6f8;
+    border-radius: 40px;
+    overflow: hidden;
+    box-shadow: 0 30px 80px rgba(0,0,0,0.35);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ════════════════════════════════════════
+     MOBILE: ocupa tela toda, respeita safe areas (iPhone)
+  ════════════════════════════════════════ */
+  @media (max-width: 600px) {
+    html, body {
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      background: #f4f6f8;
+      padding: 0;
+    }
+    .app-shell {
+      width: 100%;
+      height: 100dvh;
+      border-radius: 0;
+      box-shadow: none;
+    }
+  }
+
+  /* ── Status Bar ── */
+  .status-bar {
+    background: var(--white);
+    padding: 10px 20px 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text);
+    flex-shrink: 0;
+  }
+  /* No iPhone em modo standalone (PWA), esconde a status bar simulada */
+  @media (display-mode: standalone) {
+    .status-bar { display: none; }
+  }
+  /* No iPhone Safari normal, a status bar real fica no topo — escondemos a simulada */
+  @media (max-width: 600px) {
+    .status-bar { display: none; }
+  }
+  .status-icons { display: flex; gap: 6px; align-items: center; }
+
+  /* ── Header ── */
+  .header {
+    background: var(--white);
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .header-logo {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 18px; font-weight: 700; color: var(--green);
+  }
+  .header-logo i { font-size: 22px; }
+  .header-actions { display: flex; gap: 14px; align-items: center; }
+  .header-actions i { font-size: 22px; color: var(--text); cursor: pointer; }
+
+  /* ── Screens ── */
+  .screen {
+    display: none;
+    flex: 1;
+    overflow-y: auto;
+    flex-direction: column;
+    -webkit-overflow-scrolling: touch;
+    min-height: 0;
+  }
+  .screen.active { display: flex; }
+
+  /* ── Bottom Nav ── */
+  .bottom-nav {
+    background: var(--white);
+    border-top: 1px solid var(--border);
+    display: flex;
+    padding: 8px 0;
+    padding-bottom: max(8px, env(safe-area-inset-bottom));
+    flex-shrink: 0;
+  }
+  .nav-item {
+    flex: 1; display: flex; flex-direction: column;
+    align-items: center; gap: 3px; cursor: pointer;
+    padding: 4px 0; transition: all 0.15s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .nav-item i { font-size: 24px; color: var(--text-muted); }
+  .nav-item span { font-size: 10px; color: var(--text-muted); font-weight: 500; }
+  .nav-item.active i { color: var(--green); }
+  .nav-item.active span { color: var(--green); font-weight: 700; }
+
+  /* ── Section title ── */
+  .section-title { font-size: 15px; font-weight: 700; color: var(--text); padding: 14px 16px 8px; }
+
+  /* ── Filter chips ── */
+  .filter-row {
+    display: flex; gap: 8px; padding: 0 16px 12px;
+    overflow-x: auto; scrollbar-width: none;
+  }
+  .filter-row::-webkit-scrollbar { display: none; }
+  .filter-chip {
+    white-space: nowrap; padding: 6px 14px;
+    border-radius: 20px; font-size: 12px; font-weight: 600;
+    cursor: pointer; border: 1.5px solid var(--border);
+    background: var(--white); color: var(--text-muted); transition: all 0.15s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .filter-chip.active { background: var(--green); color: var(--white); border-color: var(--green); }
+
+  /* ── Post Cards ── */
+  .post-card {
+    background: var(--white); margin: 0 12px 10px;
+    border-radius: var(--radius); overflow: hidden;
+    border: 1px solid var(--border); cursor: pointer; transition: transform 0.1s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .post-card:active { transform: scale(0.98); }
+  .post-img {
+    width: 100%; height: 160px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 48px; color: rgba(255,255,255,0.65);
+  }
+  .img-road { background: linear-gradient(160deg,#78909c,#546e7a); }
+  .img-park { background: linear-gradient(160deg,#66bb6a,#388e3c); }
+  .img-light { background: linear-gradient(160deg,#ffca28,#f57f17); }
+  .img-trash { background: linear-gradient(160deg,#8d6e63,#5d4037); }
+  .img-news1 { background: linear-gradient(160deg,#29b6f6,#0277bd); }
+  .img-news2 { background: linear-gradient(160deg,#ab47bc,#6a1b9a); }
+  .post-body { padding: 10px 12px 12px; }
+  .post-header { display: flex; align-items: flex-start; justify-content: space-between; }
+  .post-title { font-size: 14px; font-weight: 700; color: var(--text); flex: 1; }
+  .post-more { font-size: 18px; color: var(--text-muted); cursor: pointer; padding-left: 8px; }
+  .status-badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 3px 10px; border-radius: 12px;
+    font-size: 11px; font-weight: 700; margin-top: 6px;
+  }
+  .badge-red { background: var(--red-bg); color: var(--red); }
+  .badge-orange { background: var(--orange-bg); color: var(--orange); }
+  .badge-green { background: var(--green-bg); color: var(--green); }
+  .badge-blue { background: var(--blue-bg); color: var(--blue); }
+  .post-meta { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; }
+  .post-location { font-size: 11px; color: var(--text-muted); display: flex; align-items: center; gap: 3px; }
+  .post-actions { display: flex; gap: 12px; }
+  .post-action-btn { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--text-muted); cursor: pointer; }
+  .post-action-btn i { font-size: 15px; }
+  .post-action-btn.liked i, .post-action-btn.liked span { color: var(--red); }
+
+  /* ── News Cards ── */
+  .news-card { background: var(--white); margin: 0 12px 10px; border-radius: var(--radius); overflow: hidden; border: 1px solid var(--border); }
+  .news-body { padding: 10px 12px; }
+  .news-tag { font-size: 10px; font-weight: 700; text-transform: uppercase; color: var(--blue); margin-bottom: 4px; }
+  .news-title { font-size: 13px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+  .news-desc { font-size: 12px; color: var(--text-muted); line-height: 1.5; }
+  .news-date { font-size: 11px; color: var(--text-muted); margin-top: 6px; }
+
+  /* ── Upload Area ── */
+  .upload-area {
+    width: 100%; height: 150px;
+    background: var(--gray-bg); border: 2px dashed var(--border);
+    border-radius: var(--radius); display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 8px;
+    margin-bottom: 16px; cursor: pointer; transition: all 0.15s;
+  }
+  .upload-area i { font-size: 32px; color: var(--text-muted); }
+  .upload-text { font-size: 13px; color: var(--text-muted); }
+  .upload-sub { font-size: 11px; color: var(--border); }
+
+  /* ── Form ── */
+  .field-label { font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .field-group { margin-bottom: 14px; }
+  .field-input {
+    width: 100%; padding: 12px 14px;
+    border: 1.5px solid var(--border); border-radius: var(--radius-sm);
+    font-size: 16px; /* 16px evita zoom automático no iOS */
+    color: var(--text); background: var(--white);
+    outline: none; transition: border 0.15s; font-family: inherit;
+  }
+  .field-input:focus { border-color: var(--green); }
+  textarea.field-input { resize: none; height: 90px; line-height: 1.5; }
+  select.field-input { appearance: none; -webkit-appearance: none; cursor: pointer; }
+  .field-select-wrapper { position: relative; }
+  .field-select-wrapper i { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); color: var(--text-muted); font-size: 18px; pointer-events: none; }
+  .location-row { display: flex; gap: 8px; }
+  .location-row .field-input { flex: 1; }
+  .location-btn {
+    width: 48px; height: 48px; background: var(--green-bg);
+    border: 1.5px solid var(--green); border-radius: var(--radius-sm);
+    display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .location-btn i { font-size: 22px; color: var(--green); }
+  .btn-primary {
+    width: 100%; padding: 16px; background: var(--green); color: var(--white);
+    border: none; border-radius: var(--radius); font-size: 16px; font-weight: 700;
+    cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
+    transition: background 0.15s, transform 0.1s; font-family: inherit;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+  .btn-primary:active { background: #1b5e20; transform: scale(0.98); }
+  .btn-primary i { font-size: 18px; }
+  .form-footer {
+    padding: 14px 16px;
+    padding-bottom: max(14px, env(safe-area-inset-bottom));
+    background: var(--white);
+    border-top: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+
+  /* ── Status cards ── */
+  .my-reports-list { padding: 12px 12px 0; flex: 1; }
+  .report-status-card {
+    background: var(--white); border-radius: var(--radius);
+    border: 1px solid var(--border); margin-bottom: 10px;
+    padding: 12px; cursor: pointer; transition: transform 0.1s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .report-status-card:active { transform: scale(0.98); }
+  .rsc-header { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .rsc-icon { width: 40px; height: 40px; border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
+  .rsc-info { flex: 1; min-width: 0; }
+  .rsc-title { font-size: 13px; font-weight: 700; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rsc-addr { font-size: 11px; color: var(--text-muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .progress-track { display: flex; align-items: center; }
+  .prog-step { display: flex; flex-direction: column; align-items: center; flex: 1; }
+  .prog-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--border); position: relative; z-index: 1; }
+  .prog-dot.done { background: var(--green); }
+  .prog-dot.active { background: var(--orange); box-shadow: 0 0 0 3px rgba(230,81,0,0.2); }
+  .prog-label { font-size: 9px; color: var(--text-muted); margin-top: 3px; text-align: center; }
+  .prog-line { height: 2px; flex: 1; background: var(--border); margin-top: -16px; }
+  .prog-line.done { background: var(--green); }
+
+  /* ── Status Detail ── */
+  .status-detail { display: none; }
+  .status-detail.active { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+  .detail-title { font-size: 16px; font-weight: 700; color: var(--text); }
+  .detail-addr { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+  .big-progress { background: var(--white); margin: 12px; border-radius: var(--radius); border: 1px solid var(--border); padding: 16px; }
+  .big-prog-track { display: flex; align-items: center; margin-bottom: 8px; }
+  .big-prog-dot { width: 18px; height: 18px; border-radius: 50%; background: var(--border); flex-shrink: 0; z-index: 1; }
+  .big-prog-dot.done { background: var(--green); }
+  .big-prog-dot.active { background: var(--orange); box-shadow: 0 0 0 4px rgba(230,81,0,0.2); }
+  .big-prog-line { flex: 1; height: 3px; background: var(--border); }
+  .big-prog-line.done { background: var(--green); }
+  .big-prog-labels { display: flex; justify-content: space-between; }
+  .big-prog-lbl { font-size: 10px; color: var(--text-muted); font-weight: 600; }
+  .big-prog-lbl.active { color: var(--orange); }
+  .big-prog-lbl.done { color: var(--green); }
+  .timeline-list { margin: 0 12px 12px; }
+  .timeline-item { background: var(--white); border-radius: var(--radius); border: 1px solid var(--border); padding: 12px; margin-bottom: 8px; display: flex; align-items: flex-start; gap: 10px; }
+  .tl-icon { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .tl-icon i { font-size: 15px; }
+  .tl-content { flex: 1; }
+  .tl-when { font-size: 11px; font-weight: 700; color: var(--text-muted); }
+  .tl-msg { font-size: 13px; color: var(--text); margin-top: 2px; }
+  .notify-bar { margin: 0 12px 12px; background: var(--blue-bg); border-radius: var(--radius); padding: 10px 12px; display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--blue); font-weight: 500; }
+  .notify-bar i { font-size: 18px; flex-shrink: 0; }
+  .btn-back {
+    display: flex; align-items: center; gap: 6px; padding: 12px 16px;
+    font-size: 14px; font-weight: 600; color: var(--green);
+    cursor: pointer; background: none; border: none; font-family: inherit;
+    -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+  }
+  .btn-back i { font-size: 18px; }
+
+  /* ── Profile ── */
+  .profile-hero { background: var(--green); padding: 28px 16px 44px; text-align: center; flex-shrink: 0; }
+  .profile-avatar { width: 76px; height: 76px; border-radius: 50%; background: rgba(255,255,255,0.2); display: flex; align-items: center; justify-content: center; margin: 0 auto 10px; border: 3px solid rgba(255,255,255,0.5); }
+  .profile-avatar i { font-size: 38px; color: white; }
+  .profile-name { font-size: 18px; font-weight: 700; color: white; }
+  .profile-city { font-size: 13px; color: rgba(255,255,255,0.7); margin-top: 2px; }
+  .profile-stats { display: flex; background: var(--white); margin: -20px 12px 0; border-radius: var(--radius); border: 1px solid var(--border); overflow: hidden; position: relative; z-index: 1; }
+  .profile-stat { flex: 1; padding: 12px 8px; text-align: center; border-right: 1px solid var(--border); }
+  .profile-stat:last-child { border-right: none; }
+  .profile-stat-num { font-size: 20px; font-weight: 700; color: var(--green); }
+  .profile-stat-label { font-size: 10px; color: var(--text-muted); margin-top: 2px; }
+  .menu-section { margin: 16px 12px 0; }
+  .menu-group-title { font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.8px; padding: 0 4px; margin-bottom: 6px; }
+  .menu-item { background: var(--white); border-radius: var(--radius); border: 1px solid var(--border); padding: 14px; display: flex; align-items: center; gap: 12px; margin-bottom: 6px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .menu-item-icon { width: 36px; height: 36px; border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .menu-item-icon i { font-size: 18px; }
+  .menu-item-text { flex: 1; font-size: 14px; color: var(--text); font-weight: 500; }
+  .menu-item-arrow { font-size: 16px; color: var(--border); }
+
+  /* ── Review ── */
+  .review-card { background: var(--white); margin: 12px; border-radius: var(--radius); border: 1px solid var(--border); padding: 14px; }
+  .review-solved-badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 12px; font-size: 11px; font-weight: 700; background: var(--green-bg); color: var(--green); margin-bottom: 8px; }
+  .review-title { font-size: 15px; font-weight: 700; color: var(--text); }
+  .review-addr { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+  .review-section-label { font-size: 13px; font-weight: 600; color: var(--text); margin: 14px 0 8px; }
+  .stars-row { display: flex; gap: 6px; margin-bottom: 12px; }
+  .star-btn { font-size: 32px; cursor: pointer; transition: transform 0.1s; color: #cfd8dc; user-select: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  .star-btn.selected { color: #f9a825; }
+  .star-btn:active { transform: scale(0.9); }
+  .review-textarea { width: 100%; padding: 10px 12px; border: 1.5px solid var(--border); border-radius: var(--radius-sm); font-size: 16px; color: var(--text); resize: none; height: 90px; font-family: inherit; outline: none; transition: border 0.15s; margin-bottom: 12px; }
+  .review-textarea:focus { border-color: var(--green); }
+
+  /* ── Success Overlay ── */
+  .success-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.55);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+  }
+  /* No desktop fica dentro do phone frame */
+  @media (min-width: 601px) {
+    .success-overlay {
+      position: absolute;
+      border-radius: 40px;
+    }
+  }
+  .success-overlay.show { display: flex; }
+  .success-box { background: var(--white); border-radius: 18px; padding: 30px 24px; margin: 24px; text-align: center; width: 100%; max-width: 360px; }
+  .success-icon { width: 64px; height: 64px; background: var(--green-bg); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px; }
+  .success-icon i { font-size: 32px; color: var(--green); }
+  .success-title { font-size: 18px; font-weight: 700; color: var(--text); margin-bottom: 8px; }
+  .success-msg { font-size: 13px; color: var(--text-muted); line-height: 1.5; margin-bottom: 20px; }
+  .btn-success-ok { width: 100%; padding: 14px; background: var(--green); color: white; border: none; border-radius: var(--radius); font-size: 15px; font-weight: 700; cursor: pointer; font-family: inherit; touch-action: manipulation; }
+
+  /* ── Tabs ── */
+  .tabs-row { display: flex; background: var(--white); border-bottom: 1px solid var(--border); padding: 0 12px; gap: 4px; flex-shrink: 0; }
+  .tab-btn { padding: 12px 14px; font-size: 13px; font-weight: 600; color: var(--text-muted); cursor: pointer; border-bottom: 2px solid transparent; transition: all 0.15s; background: none; border-top: none; border-left: none; border-right: none; font-family: inherit; white-space: nowrap; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  .tab-btn.active { color: var(--green); border-bottom-color: var(--green); }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* ── Urgency ── */
+  .urgency-opt { flex: 1; padding: 10px 8px; border: 1.5px solid var(--border); border-radius: var(--radius-sm); text-align: center; cursor: pointer; font-size: 13px; font-weight: 600; color: var(--text-muted); transition: all 0.15s; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+</style>
+</head>
+<body>
+
+<div class="app-shell">
+
+  <!-- Status Bar (visual, only on desktop preview) -->
+  <div class="status-bar">
+    <span>9:41</span>
+    <div class="status-icons">
+      <i class="ti ti-wifi" style="font-size:14px"></i>
+      <i class="ti ti-signal-3g" style="font-size:14px"></i>
+      <i class="ti ti-battery-2" style="font-size:14px"></i>
+    </div>
+  </div>
+
+  <!-- Header -->
+  <div class="header">
+    <div style="display:flex;align-items:center;gap:10px">
+      <i class="ti ti-menu-2" style="font-size:22px;color:var(--text);cursor:pointer"></i>
+      <div class="header-logo">
+        <i class="ti ti-building-community"></i>
+        CidadeAtiva
+      </div>
+    </div>
+    <div class="header-actions">
+      <i class="ti ti-bell"></i>
+      <i class="ti ti-search"></i>
+    </div>
+  </div>
+
+  <!-- ══ FEED ══ -->
+  <div class="screen active" id="screen-feed">
+    <div class="tabs-row">
+      <button class="tab-btn active" onclick="switchTab(this,'tab-problems')">Problemas</button>
+      <button class="tab-btn" onclick="switchTab(this,'tab-news')">Notícias</button>
+      <button class="tab-btn" onclick="switchTab(this,'tab-map')">Mapa</button>
+    </div>
+
+    <div style="flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch">
+      <div class="tab-content active" id="tab-problems">
+        <div class="section-title">Problemas na Cidade</div>
+        <div class="filter-row">
+          <div class="filter-chip active" onclick="selectChip(this)">Todos</div>
+          <div class="filter-chip" onclick="selectChip(this)">Buraco</div>
+          <div class="filter-chip" onclick="selectChip(this)">Iluminação</div>
+          <div class="filter-chip" onclick="selectChip(this)">Limpeza</div>
+          <div class="filter-chip" onclick="selectChip(this)">Calçada</div>
+          <div class="filter-chip" onclick="selectChip(this)">Trânsito</div>
+        </div>
+
+        <div class="post-card" onclick="goToStatusDetail()">
+          <div class="post-img img-road"><i class="ti ti-road"></i></div>
+          <div class="post-body">
+            <div class="post-header">
+              <span class="post-title">Buraco Gigante na Pista</span>
+              <span class="post-more">⋯</span>
+            </div>
+            <span class="status-badge badge-red"><i class="ti ti-alert-triangle" style="font-size:11px"></i> Não Resolvido</span>
+            <div class="post-meta">
+              <span class="post-location"><i class="ti ti-map-pin" style="font-size:12px"></i> Av. João César, Contagem · 2d</span>
+              <div class="post-actions">
+                <div class="post-action-btn liked"><i class="ti ti-thumb-up"></i><span>47</span></div>
+                <div class="post-action-btn"><i class="ti ti-message"></i><span>12</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="post-card">
+          <div class="post-img img-light"><i class="ti ti-bulb-off"></i></div>
+          <div class="post-body">
+            <div class="post-header">
+              <span class="post-title">Poste Apagado há 3 Semanas</span>
+              <span class="post-more">⋯</span>
+            </div>
+            <span class="status-badge badge-orange"><i class="ti ti-clock" style="font-size:11px"></i> Em Andamento</span>
+            <div class="post-meta">
+              <span class="post-location"><i class="ti ti-map-pin" style="font-size:12px"></i> Bairro Eldorado, Contagem · 1d</span>
+              <div class="post-actions">
+                <div class="post-action-btn"><i class="ti ti-thumb-up"></i><span>23</span></div>
+                <div class="post-action-btn"><i class="ti ti-message"></i><span>5</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="post-card">
+          <div class="post-img img-park"><i class="ti ti-trees"></i></div>
+          <div class="post-body">
+            <div class="post-header">
+              <span class="post-title">Mato Alto na Calçada da Praça</span>
+              <span class="post-more">⋯</span>
+            </div>
+            <span class="status-badge badge-red"><i class="ti ti-alert-triangle" style="font-size:11px"></i> Não Resolvido</span>
+            <div class="post-meta">
+              <span class="post-location"><i class="ti ti-map-pin" style="font-size:12px"></i> Praça Central, Betim · 3d</span>
+              <div class="post-actions">
+                <div class="post-action-btn"><i class="ti ti-thumb-up"></i><span>18</span></div>
+                <div class="post-action-btn"><i class="ti ti-message"></i><span>3</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="post-card" onclick="goToReviewDetail()">
+          <div class="post-img img-trash"><i class="ti ti-trash"></i></div>
+          <div class="post-body">
+            <div class="post-header">
+              <span class="post-title">Lixo Acumulado no Beco</span>
+              <span class="post-more">⋯</span>
+            </div>
+            <span class="status-badge badge-green"><i class="ti ti-check" style="font-size:11px"></i> Resolvido</span>
+            <div class="post-meta">
+              <span class="post-location"><i class="ti ti-map-pin" style="font-size:12px"></i> R. das Flores, Betim · 5d</span>
+              <div class="post-actions">
+                <div class="post-action-btn"><i class="ti ti-thumb-up"></i><span>31</span></div>
+                <div class="post-action-btn"><i class="ti ti-message"></i><span>7</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div style="height:16px"></div>
+      </div>
+
+      <div class="tab-content" id="tab-news">
+        <div class="section-title">Notícias da Cidade</div>
+        <div class="news-card">
+          <div class="post-img img-news1" style="height:140px"><i class="ti ti-speakerphone" style="font-size:40px"></i></div>
+          <div class="news-body">
+            <div class="news-tag">✅ Problema Resolvido</div>
+            <div class="news-title">Buraco da Av. Gov. Valadares é Finalmente Tapado</div>
+            <div class="news-desc">Após 47 denúncias no app, a Prefeitura enviou equipe e concluiu o reparo em menos de 48h.</div>
+            <div class="news-date"><i class="ti ti-calendar" style="font-size:12px"></i> 06 de maio de 2025</div>
+          </div>
+        </div>
+        <div class="news-card">
+          <div class="news-body">
+            <div class="news-tag" style="color:var(--orange)">📋 Aviso</div>
+            <div class="news-title">Interdição na Av. Brasil: Desvio pelos Bairros</div>
+            <div class="news-desc">Obras de drenagem interditam trecho por 10 dias. Moradores devem usar Rua das Palmeiras.</div>
+            <div class="news-date"><i class="ti ti-calendar" style="font-size:12px"></i> 05 de maio de 2025</div>
+          </div>
+        </div>
+        <div class="news-card">
+          <div class="news-body">
+            <div class="news-tag" style="color:var(--green)">🌳 Meio Ambiente</div>
+            <div class="news-title">Mutirão de Limpeza no Parque Eldorado neste Sábado</div>
+            <div class="news-desc">Prefeitura convida moradores para o mutirão. Participantes ganham mudas de árvores nativas.</div>
+            <div class="news-date"><i class="ti ti-calendar" style="font-size:12px"></i> 04 de maio de 2025</div>
+          </div>
+        </div>
+        <div class="news-card">
+          <div class="news-body">
+            <div class="news-tag">📊 Relatório</div>
+            <div class="news-title">CidadeAtiva Resolve 82% dos Problemas em Abril</div>
+            <div class="news-desc">Dos 214 problemas reportados, 175 foram solucionados. Iluminação lidera os chamados.</div>
+            <div class="news-date"><i class="ti ti-calendar" style="font-size:12px"></i> 02 de maio de 2025</div>
+          </div>
+        </div>
+        <div style="height:16px"></div>
+      </div>
+
+      <div class="tab-content" id="tab-map">
+        <div style="margin:12px;background:var(--white);border-radius:var(--radius);border:1px solid var(--border);overflow:hidden">
+          <div style="height:320px;background:linear-gradient(135deg,#e8f5e9,#c8e6c9);position:relative;display:flex;align-items:center;justify-content:center">
+            <div style="text-align:center;color:var(--text-muted)">
+              <i class="ti ti-map-2" style="font-size:48px;display:block;margin-bottom:8px"></i>
+              <p style="font-size:13px">Mapa com pontos de ocorrências</p>
+              <p style="font-size:11px;margin-top:6px;opacity:0.6">Integre com Google Maps ou Leaflet.js</p>
+            </div>
+            <div style="position:absolute;top:38%;left:28%;width:22px;height:22px;background:var(--red);border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:2px solid white"></div>
+            <div style="position:absolute;top:55%;left:58%;width:18px;height:18px;background:var(--orange);border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:2px solid white"></div>
+            <div style="position:absolute;top:28%;left:52%;width:18px;height:18px;background:var(--green);border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:2px solid white"></div>
+            <div style="position:absolute;top:65%;left:35%;width:18px;height:18px;background:var(--red);border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:2px solid white"></div>
+          </div>
+          <div style="padding:10px 12px;display:flex;gap:14px;font-size:11px;color:var(--text-muted);align-items:center">
+            <span><span style="color:var(--red)">●</span> Não resolvido</span>
+            <span><span style="color:var(--orange)">●</span> Em andamento</span>
+            <span><span style="color:var(--green)">●</span> Resolvido</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ REPORTAR ══ -->
+  <div class="screen" id="screen-report">
+    <div style="padding:14px 16px;font-size:16px;font-weight:700;color:var(--text);background:var(--white);border-bottom:1px solid var(--border);flex-shrink:0">
+      Reportar Problema
+    </div>
+    <div style="flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch">
+      <div style="padding:14px 16px 0">
+        <div class="field-label">Foto do Problema</div>
+        <div class="upload-area" id="upload-area" onclick="document.getElementById('file-input').click()">
+          <i class="ti ti-camera-plus"></i>
+          <span class="upload-text">Toque para adicionar foto</span>
+          <span class="upload-sub">JPG, PNG até 10MB</span>
+        </div>
+        <input type="file" id="file-input" accept="image/*" style="display:none" onchange="previewImage(this)">
+
+        <div class="field-group">
+          <div class="field-label">Título</div>
+          <input type="text" class="field-input" placeholder="Ex: Buraco na calçada" id="report-title" autocomplete="off">
+        </div>
+        <div class="field-group">
+          <div class="field-label">Descrição</div>
+          <textarea class="field-input" placeholder="Descreva o problema com detalhes..."></textarea>
+        </div>
+        <div class="field-group">
+          <div class="field-label">Localização</div>
+          <div class="location-row">
+            <input type="text" class="field-input" placeholder="Endereço ou ponto de referência" id="report-location" autocomplete="off">
+            <div class="location-btn" onclick="useLocation()"><i class="ti ti-current-location"></i></div>
+          </div>
+        </div>
+        <div class="field-group">
+          <div class="field-label">Categoria</div>
+          <div class="field-select-wrapper">
+            <select class="field-input">
+              <option value="">Selecione uma categoria...</option>
+              <option>Buraco / Asfalto</option>
+              <option>Iluminação Pública</option>
+              <option>Limpeza / Lixo</option>
+              <option>Calçada Danificada</option>
+              <option>Sinal de Trânsito</option>
+              <option>Árvore / Vegetação</option>
+              <option>Drenagem / Alagamento</option>
+              <option>Outros</option>
+            </select>
+            <i class="ti ti-chevron-down"></i>
+          </div>
+        </div>
+        <div class="field-group">
+          <div class="field-label">Urgência</div>
+          <div style="display:flex;gap:8px">
+            <div class="urgency-opt" onclick="selectUrgency(this)">🟢 Baixa</div>
+            <div class="urgency-opt" onclick="selectUrgency(this)">🟡 Média</div>
+            <div class="urgency-opt" onclick="selectUrgency(this)">🔴 Alta</div>
+          </div>
+        </div>
+        <div style="height:8px"></div>
+      </div>
+    </div>
+    <div class="form-footer">
+      <button class="btn-primary" onclick="submitReport()"><i class="ti ti-send"></i> Enviar Denúncia</button>
+    </div>
+  </div>
+
+  <!-- ══ STATUS ══ -->
+  <div class="screen" id="screen-status">
+
+    <div id="status-list-view" style="display:flex;flex-direction:column;flex:1;overflow:hidden">
+      <div style="padding:14px 16px;font-size:16px;font-weight:700;color:var(--text);background:var(--white);border-bottom:1px solid var(--border);flex-shrink:0">
+        Minhas Denúncias
+      </div>
+      <div class="my-reports-list" style="overflow-y:auto;-webkit-overflow-scrolling:touch">
+
+        <div class="report-status-card" onclick="showStatusDetail('progress')">
+          <div class="rsc-header">
+            <div class="rsc-icon" style="background:var(--red-bg)"><i class="ti ti-road" style="color:var(--red)"></i></div>
+            <div class="rsc-info">
+              <div class="rsc-title">Buraco Gigante na Pista</div>
+              <div class="rsc-addr"><i class="ti ti-map-pin" style="font-size:11px"></i> Av. João César, Contagem</div>
+            </div>
+            <span class="status-badge badge-orange" style="font-size:10px;white-space:nowrap;flex-shrink:0">Em aberto</span>
+          </div>
+          <div class="progress-track">
+            <div class="prog-step"><div class="prog-dot done"></div><span class="prog-label" style="color:var(--green)">Reportado</span></div>
+            <div class="prog-line done"></div>
+            <div class="prog-step"><div class="prog-dot active"></div><span class="prog-label" style="color:var(--orange)">Andamento</span></div>
+            <div class="prog-line"></div>
+            <div class="prog-step"><div class="prog-dot"></div><span class="prog-label">Resolvido</span></div>
+          </div>
+        </div>
+
+        <div class="report-status-card" onclick="showStatusDetail('review')">
+          <div class="rsc-header">
+            <div class="rsc-icon" style="background:var(--green-bg)"><i class="ti ti-bulb" style="color:var(--green)"></i></div>
+            <div class="rsc-info">
+              <div class="rsc-title">Poste Apagado no Beco</div>
+              <div class="rsc-addr"><i class="ti ti-map-pin" style="font-size:11px"></i> R. das Acácias, Betim</div>
+            </div>
+            <span class="status-badge badge-green" style="font-size:10px;flex-shrink:0">Resolvido</span>
+          </div>
+          <div class="progress-track">
+            <div class="prog-step"><div class="prog-dot done"></div><span class="prog-label" style="color:var(--green)">Reportado</span></div>
+            <div class="prog-line done"></div>
+            <div class="prog-step"><div class="prog-dot done"></div><span class="prog-label" style="color:var(--green)">Andamento</span></div>
+            <div class="prog-line done"></div>
+            <div class="prog-step"><div class="prog-dot done"></div><span class="prog-label" style="color:var(--green)">Resolvido</span></div>
+          </div>
+        </div>
+
+        <div class="report-status-card">
+          <div class="rsc-header">
+            <div class="rsc-icon" style="background:var(--orange-bg)"><i class="ti ti-trees" style="color:var(--orange)"></i></div>
+            <div class="rsc-info">
+              <div class="rsc-title">Mato Alto na Calçada</div>
+              <div class="rsc-addr"><i class="ti ti-map-pin" style="font-size:11px"></i> Praça Central, Betim</div>
+            </div>
+            <span class="status-badge badge-orange" style="font-size:10px;flex-shrink:0">Andamento</span>
+          </div>
+          <div class="progress-track">
+            <div class="prog-step"><div class="prog-dot done"></div><span class="prog-label" style="color:var(--green)">Reportado</span></div>
+            <div class="prog-line done"></div>
+            <div class="prog-step"><div class="prog-dot active"></div><span class="prog-label" style="color:var(--orange)">Andamento</span></div>
+            <div class="prog-line"></div>
+            <div class="prog-step"><div class="prog-dot"></div><span class="prog-label">Resolvido</span></div>
+          </div>
+        </div>
+        <div style="height:16px"></div>
+      </div>
+    </div>
+
+    <!-- Detail: Em Andamento -->
+    <div class="status-detail" id="status-detail-progress">
+      <div style="background:var(--white);border-bottom:1px solid var(--border);flex-shrink:0">
+        <button class="btn-back" onclick="backToList()"><i class="ti ti-arrow-left"></i> Voltar</button>
+        <div style="padding:0 16px 12px">
+          <div class="detail-title">Buraco Gigante na Pista</div>
+          <div class="detail-addr"><i class="ti ti-map-pin" style="font-size:12px"></i> Av. João César, Contagem</div>
+        </div>
+      </div>
+      <div style="flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch">
+        <div class="big-progress">
+          <div class="big-prog-track">
+            <div class="big-prog-dot done"></div>
+            <div class="big-prog-line done"></div>
+            <div class="big-prog-dot active"></div>
+            <div class="big-prog-line"></div>
+            <div class="big-prog-dot"></div>
+          </div>
+          <div class="big-prog-labels">
+            <span class="big-prog-lbl done">Reportado</span>
+            <span class="big-prog-lbl active">Em andamento</span>
+            <span class="big-prog-lbl">Resolvido</span>
+          </div>
+        </div>
+        <div class="timeline-list">
+          <div class="timeline-item">
+            <div class="tl-icon" style="background:var(--green-bg)"><i class="ti ti-check" style="color:var(--green)"></i></div>
+            <div class="tl-content">
+              <div class="tl-when">Há 2 dias</div>
+              <div class="tl-msg">Denúncia recebida. Protocolo #2024-0847 gerado.</div>
+            </div>
+          </div>
+          <div class="timeline-item">
+            <div class="tl-icon" style="background:var(--blue-bg)"><i class="ti ti-users" style="color:var(--blue)"></i></div>
+            <div class="tl-content">
+              <div class="tl-when">Ontem</div>
+              <div class="tl-msg">Equipe de fiscalização enviada para vistoria no local.</div>
+            </div>
+          </div>
+          <div class="timeline-item">
+            <div class="tl-icon" style="background:var(--orange-bg)"><i class="ti ti-tool" style="color:var(--orange)"></i></div>
+            <div class="tl-content">
+              <div class="tl-when">Hoje</div>
+              <div class="tl-msg">Reparos em andamento. Previsão de conclusão: amanhã às 18h.</div>
+            </div>
+          </div>
+        </div>
+        <div class="notify-bar">
+          <i class="ti ti-bell"></i>
+          <span>Você será notificado quando o problema for resolvido.</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Detail: Avaliação -->
+    <div class="status-detail" id="status-detail-review">
+      <div style="background:var(--white);border-bottom:1px solid var(--border);flex-shrink:0">
+        <button class="btn-back" onclick="backToList()"><i class="ti ti-arrow-left"></i> Voltar</button>
+      </div>
+      <div style="flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch">
+        <div class="review-card">
+          <div class="review-solved-badge"><i class="ti ti-check" style="font-size:11px"></i> Resolvido!</div>
+          <div class="review-title">Poste Apagado no Beco</div>
+          <div class="review-addr"><i class="ti ti-map-pin" style="font-size:12px"></i> R. das Acácias, Betim</div>
+          <div style="margin:12px 0;padding:12px;background:var(--green-bg);border-radius:var(--radius-sm)">
+            <div style="font-size:12px;color:var(--green);font-weight:600;margin-bottom:4px">✅ Serviço Concluído</div>
+            <div style="font-size:12px;color:var(--text)">Poste reparado pela Cemig em parceria com a Prefeitura. Lâmpada substituída e fiação revisada.</div>
+          </div>
+          <div class="review-section-label">Como foi o atendimento?</div>
+          <div class="stars-row">
+            <span class="star-btn selected" onclick="rateStar(1)">★</span>
+            <span class="star-btn selected" onclick="rateStar(2)">★</span>
+            <span class="star-btn selected" onclick="rateStar(3)">★</span>
+            <span class="star-btn selected" onclick="rateStar(4)">★</span>
+            <span class="star-btn" onclick="rateStar(5)">★</span>
+          </div>
+          <textarea class="review-textarea" placeholder="Deixe um comentário sobre o serviço prestado..."></textarea>
+          <button class="btn-primary" onclick="submitReview()"><i class="ti ti-send"></i> Enviar Avaliação</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ══ PERFIL ══ -->
+  <div class="screen" id="screen-profile">
+    <div style="flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch">
+      <div class="profile-hero">
+        <div class="profile-avatar"><i class="ti ti-user"></i></div>
+        <div class="profile-name">João da Silva</div>
+        <div class="profile-city"><i class="ti ti-map-pin" style="font-size:12px"></i> Contagem, MG</div>
+      </div>
+      <div class="profile-stats">
+        <div class="profile-stat"><div class="profile-stat-num">12</div><div class="profile-stat-label">Denúncias</div></div>
+        <div class="profile-stat"><div class="profile-stat-num">9</div><div class="profile-stat-label">Resolvidas</div></div>
+        <div class="profile-stat"><div class="profile-stat-num">248</div><div class="profile-stat-label">Apoios</div></div>
+      </div>
+      <div class="menu-section">
+        <div class="menu-group-title">Minha Conta</div>
+        <div class="menu-item">
+          <div class="menu-item-icon" style="background:var(--blue-bg)"><i class="ti ti-user-circle" style="color:var(--blue)"></i></div>
+          <span class="menu-item-text">Editar Perfil</span>
+          <i class="ti ti-chevron-right menu-item-arrow"></i>
+        </div>
+        <div class="menu-item">
+          <div class="menu-item-icon" style="background:var(--orange-bg)"><i class="ti ti-bell" style="color:var(--orange)"></i></div>
+          <span class="menu-item-text">Notificações</span>
+          <i class="ti ti-chevron-right menu-item-arrow"></i>
+        </div>
+        <div class="menu-item">
+          <div class="menu-item-icon" style="background:var(--green-bg)"><i class="ti ti-map-pin" style="color:var(--green)"></i></div>
+          <span class="menu-item-text">Meu Bairro</span>
+          <i class="ti ti-chevron-right menu-item-arrow"></i>
+        </div>
+      </div>
+      <div class="menu-section">
+        <div class="menu-group-title">Histórico</div>
+        <div class="menu-item" onclick="switchScreen('status')">
+          <div class="menu-item-icon" style="background:var(--red-bg)"><i class="ti ti-list-check" style="color:var(--red)"></i></div>
+          <span class="menu-item-text">Minhas Denúncias</span>
+          <i class="ti ti-chevron-right menu-item-arrow"></i>
+        </div>
+        <div class="menu-item">
+          <div class="menu-item-icon" style="background:var(--blue-bg)"><i class="ti ti-star" style="color:var(--blue)"></i></div>
+          <span class="menu-item-text">Avaliações Feitas</span>
+          <i class="ti ti-chevron-right menu-item-arrow"></i>
+        </div>
+      </div>
+      <div class="menu-section" style="margin-bottom:24px">
+        <div class="menu-group-title">Sobre</div>
+        <div class="menu-item">
+          <div class="menu-item-icon" style="background:var(--gray-bg)"><i class="ti ti-help" style="color:var(--gray)"></i></div>
+          <span class="menu-item-text">Ajuda & Suporte</span>
+          <i class="ti ti-chevron-right menu-item-arrow"></i>
+        </div>
+        <div class="menu-item">
+          <div class="menu-item-icon" style="background:var(--red-bg)"><i class="ti ti-logout" style="color:var(--red)"></i></div>
+          <span class="menu-item-text" style="color:var(--red)">Sair</span>
+          <i class="ti ti-chevron-right menu-item-arrow" style="color:var(--red)"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ BOTTOM NAV ══ -->
+  <div class="bottom-nav">
+    <div class="nav-item active" id="nav-feed" onclick="switchScreen('feed')">
+      <i class="ti ti-home"></i><span>Feed</span>
+    </div>
+    <div class="nav-item" id="nav-report" onclick="switchScreen('report')">
+      <i class="ti ti-clipboard-plus"></i><span>Reportar</span>
+    </div>
+    <div class="nav-item" id="nav-status" onclick="switchScreen('status')">
+      <i class="ti ti-list-details"></i><span>Status</span>
+    </div>
+    <div class="nav-item" id="nav-profile" onclick="switchScreen('profile')">
+      <i class="ti ti-user"></i><span>Perfil</span>
+    </div>
+  </div>
+
+</div>
+
+<!-- ══ SUCCESS OVERLAY ══ -->
+<div class="success-overlay" id="success-overlay">
+  <div class="success-box">
+    <div class="success-icon"><i class="ti ti-check"></i></div>
+    <div class="success-title" id="success-title">Denúncia Enviada!</div>
+    <div class="success-msg" id="success-msg">Sua denúncia foi registrada. Você será notificado sobre o andamento pelo app.</div>
+    <button class="btn-success-ok" onclick="closeSuccess()">Ok, entendi!</button>
+  </div>
+</div>
+
+<script>
+function switchScreen(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('screen-' + name).classList.add('active');
+  document.getElementById('nav-' + name).classList.add('active');
+  if (name === 'status') {
+    document.getElementById('status-list-view').style.display = 'flex';
+    document.querySelectorAll('.status-detail').forEach(d => d.classList.remove('active'));
+  }
+}
+
+function switchTab(btn, tabId) {
+  const allTabBtns = document.querySelectorAll('.tab-btn');
+  allTabBtns.forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('#tab-problems, #tab-news, #tab-map').forEach(c => c.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById(tabId).classList.add('active');
+}
+
+function selectChip(el) {
+  el.closest('.filter-row').querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+}
+
+function goToStatusDetail() {
+  switchScreen('status');
+  setTimeout(() => showStatusDetail('progress'), 10);
+}
+
+function goToReviewDetail() {
+  switchScreen('status');
+  setTimeout(() => showStatusDetail('review'), 10);
+}
+
+function showStatusDetail(type) {
+  document.getElementById('status-list-view').style.display = 'none';
+  document.querySelectorAll('.status-detail').forEach(d => d.classList.remove('active'));
+  document.getElementById('status-detail-' + type).classList.add('active');
+}
+
+function backToList() {
+  document.getElementById('status-list-view').style.display = 'flex';
+  document.querySelectorAll('.status-detail').forEach(d => d.classList.remove('active'));
+}
+
+function previewImage(input) {
+  if (input.files && input.files[0]) {
+    const reader = new FileReader();
+    reader.onload = e => {
+      const area = document.getElementById('upload-area');
+      area.innerHTML = '<img src="' + e.target.result + '" style="width:100%;height:150px;object-fit:cover;border-radius:var(--radius)">';
+      area.style.padding = '0';
+      area.style.border = 'none';
+      area.style.background = 'none';
+    };
+    reader.readAsDataURL(input.files[0]);
+  }
+}
+
+function useLocation() {
+  const input = document.getElementById('report-location');
+  input.value = 'Obtendo localização...';
+  setTimeout(() => { input.value = 'Av. João César, 1240 - Contagem, MG'; }, 1000);
+}
+
+function selectUrgency(el) {
+  el.closest('div').querySelectorAll('.urgency-opt').forEach(o => {
+    o.style.borderColor = 'var(--border)';
+    o.style.background = 'var(--white)';
+    o.style.color = 'var(--text-muted)';
+  });
+  el.style.borderColor = 'var(--green)';
+  el.style.background = 'var(--green-bg)';
+  el.style.color = 'var(--green)';
+}
+
+function submitReport() {
+  const title = document.getElementById('report-title');
+  if (!title.value.trim()) {
+    title.style.borderColor = 'var(--red)';
+    title.focus();
+    setTimeout(() => { title.style.borderColor = 'var(--border)'; }, 2000);
+    return;
+  }
+  document.getElementById('success-title').textContent = 'Denúncia Enviada! 🎉';
+  document.getElementById('success-msg').textContent = 'Protocolo #2024-0852 gerado. Você será notificado sobre o andamento pelo app.';
+  document.getElementById('success-overlay').classList.add('show');
+}
+
+function submitReview() {
+  document.getElementById('success-title').textContent = 'Avaliação Enviada! ⭐';
+  document.getElementById('success-msg').textContent = 'Obrigado pelo seu feedback! Sua avaliação ajuda a melhorar os serviços da cidade.';
+  document.getElementById('success-overlay').classList.add('show');
+}
+
+function closeSuccess() {
+  document.getElementById('success-overlay').classList.remove('show');
+  switchScreen('feed');
+}
+
+function rateStar(n) {
+  const stars = document.querySelectorAll('#status-detail-review .star-btn');
+  stars.forEach((s, i) => s.classList.toggle('selected', i < n));
+}
+</script>
+</body>
+</html>
